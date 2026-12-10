@@ -1,0 +1,515 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-sd-bg: var(--sd-bg);
+  --color-sd-surface: var(--sd-surface);
+  --color-sd-surface-hover: var(--sd-surface-hover);
+  --color-sd-line: var(--sd-line);
+  --color-sd-control: var(--sd-control);
+  --color-sd-ink: var(--sd-ink);
+  --color-sd-muted: var(--sd-muted);
+  --color-sd-subtle: var(--sd-subtle);
+  --color-sd-accent: var(--sd-accent);
+  --color-sd-accent-hover: var(--sd-accent-hover);
+  --color-sd-accent-ink: var(--sd-accent-ink);
+  --color-sd-danger-bg: var(--sd-danger-bg);
+  --color-sd-danger-ink: var(--sd-danger-ink);
+  --color-sd-danger-border: var(--sd-danger-border);
+  --color-sd-success-bg: var(--sd-success-bg);
+  --color-sd-success-ink: var(--sd-success-ink);
+  --color-sd-success-border: var(--sd-success-border);
+}
+
+/* ============================================================================
+   7 CURATED GLOBAL DESIGN THEMES
+   Each theme changes colors + typography + card radii + border weight + shadows
+   All color pairings verified >= WCAG AA (4.5:1 text / 3:1 interactive borders)
+   ============================================================================ */
+
+/* 1. SAMA DIGI Navy — Modern Studio (Default) */
+:root,
+:root[data-theme='sama-digi-navy'] {
+  --sd-bg: #060911;
+  --sd-surface: #0d1528;
+  --sd-surface-hover: #121d36;
+  --sd-line: #1d2a44;
+  --sd-control: #526a99;
+  --sd-ink: #f4f7fb;
+  --sd-muted: #a8b6ce;
+  --sd-subtle: #8a9bb8;
+  --sd-accent: #19b5fe;
+  --sd-accent-hover: #47c5ff;
+  --sd-accent-ink: #060911;
+  --sd-spotlight: rgba(25, 181, 254, 0.09);
+  --sd-danger-bg: #3b0d14;
+  --sd-danger-ink: #fecdd3;
+  --sd-danger-border: #fb7185;
+  --sd-success-bg: #062c22;
+  --sd-success-ink: #a7f3d0;
+  --sd-success-border: #34d399;
+  --sd-font-display: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --sd-font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --sd-heading-tracking: -0.025em;
+  --sd-radius-card: 0.75rem;
+  --sd-radius-panel: 0.5rem;
+  --sd-radius-control: 0.375rem;
+  --sd-card-shadow: none;
+  color-scheme: dark;
+}
+
+/* 2. Daylight Paper — Editorial Light (Serif Display + Crisp Paper) */
+:root[data-theme='daylight-paper'] {
+  --sd-bg: #f7f8fa;
+  --sd-surface: #ffffff;
+  --sd-surface-hover: #eef2f7;
+  --sd-line: #d6dde8;
+  --sd-control: #64748b;
+  --sd-ink: #0b132b;
+  --sd-muted: #3d4c66;
+  --sd-subtle: #556581;
+  --sd-accent: #0052cc;
+  --sd-accent-hover: #0747a6;
+  --sd-accent-ink: #ffffff;
+  --sd-spotlight: rgba(0, 82, 204, 0.065);
+  --sd-danger-bg: #fef2f2;
+  --sd-danger-ink: #991b1b;
+  --sd-danger-border: #dc2626;
+  --sd-success-bg: #ecfdf5;
+  --sd-success-ink: #065f46;
+  --sd-success-border: #059669;
+  --sd-font-display: 'Fraunces', Georgia, serif;
+  --sd-font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --sd-heading-tracking: -0.02em;
+  --sd-radius-card: 0.5rem;
+  --sd-radius-panel: 0.375rem;
+  --sd-radius-control: 0.375rem;
+  --sd-card-shadow: 0 1px 3px rgba(11, 19, 43, 0.06);
+  color-scheme: light;
+}
+
+/* 3. Monochrome Studio — Swiss Architectural (Sharp 2px Corners) */
+:root[data-theme='monochrome-studio'] {
+  --sd-bg: #0a0a0a;
+  --sd-surface: #151515;
+  --sd-surface-hover: #212121;
+  --sd-line: #2e2e2e;
+  --sd-control: #737373;
+  --sd-ink: #fafafa;
+  --sd-muted: #b3b3b3;
+  --sd-subtle: #949494;
+  --sd-accent: #ffffff;
+  --sd-accent-hover: #e5e5e5;
+  --sd-accent-ink: #0a0a0a;
+  --sd-spotlight: rgba(255, 255, 255, 0.065);
+  --sd-danger-bg: #2a0d0d;
+  --sd-danger-ink: #fecaca;
+  --sd-danger-border: #f87171;
+  --sd-success-bg: #0c2618;
+  --sd-success-ink: #bbf7d0;
+  --sd-success-border: #4ade80;
+  --sd-font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --sd-font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --sd-heading-tracking: -0.035em;
+  --sd-radius-card: 2px;
+  --sd-radius-panel: 2px;
+  --sd-radius-control: 2px;
+  --sd-card-shadow: none;
+  color-scheme: dark;
+}
+
+/* 4. Editorial Sand — Warm Organic (Soft Rounded Cards + Warm Serif) */
+:root[data-theme='warm-sand'] {
+  --sd-bg: #f6f3ec;
+  --sd-surface: #fffdf9;
+  --sd-surface-hover: #efeae0;
+  --sd-line: #dfd7c8;
+  --sd-control: #786b5e;
+  --sd-ink: #181411;
+  --sd-muted: #4e453d;
+  --sd-subtle: #665b51;
+  --sd-accent: #9a3412;
+  --sd-accent-hover: #7c2d12;
+  --sd-accent-ink: #fffdf9;
+  --sd-spotlight: rgba(154, 52, 18, 0.065);
+  --sd-danger-bg: #fef2f2;
+  --sd-danger-ink: #991b1b;
+  --sd-danger-border: #dc2626;
+  --sd-success-bg: #ecfdf5;
+  --sd-success-ink: #065f46;
+  --sd-success-border: #059669;
+  --sd-font-display: 'Fraunces', Georgia, serif;
+  --sd-font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --sd-heading-tracking: -0.015em;
+  --sd-radius-card: 1.125rem;
+  --sd-radius-panel: 0.875rem;
+  --sd-radius-control: 0.75rem;
+  --sd-card-shadow: 0 2px 10px rgba(24, 20, 17, 0.05);
+  color-scheme: light;
+}
+
+/* 5. Forest Slate — Calm Focus (Clean Sans + Soft Dark Emerald) */
+:root[data-theme='forest-slate'] {
+  --sd-bg: #07110e;
+  --sd-surface: #0f1f1a;
+  --sd-surface-hover: #162c25;
+  --sd-line: #213b32;
+  --sd-control: #4f7568;
+  --sd-ink: #f2f7f5;
+  --sd-muted: #a7c0b8;
+  --sd-subtle: #89a89e;
+  --sd-accent: #34d399;
+  --sd-accent-hover: #6ee7b7;
+  --sd-accent-ink: #07110e;
+  --sd-spotlight: rgba(52, 211, 153, 0.085);
+  --sd-danger-bg: #3b0d14;
+  --sd-danger-ink: #fecdd3;
+  --sd-danger-border: #fb7185;
+  --sd-success-bg: #062c22;
+  --sd-success-ink: #a7f3d0;
+  --sd-success-border: #34d399;
+  --sd-font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --sd-font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --sd-heading-tracking: -0.02em;
+  --sd-radius-card: 0.875rem;
+  --sd-radius-panel: 0.625rem;
+  --sd-radius-control: 0.5rem;
+  --sd-card-shadow: none;
+  color-scheme: dark;
+}
+
+/* 6. Royal Ink — Classic Academy (Warm Ivory + Burgundy + Classic Serif) */
+:root[data-theme='royal-ink'] {
+  --sd-bg: #faf9f7;
+  --sd-surface: #ffffff;
+  --sd-surface-hover: #f3f0eb;
+  --sd-line: #e2ddd5;
+  --sd-control: #6b7280;
+  --sd-ink: #111827;
+  --sd-muted: #4b5563;
+  --sd-subtle: #6b7280;
+  --sd-accent: #881337;
+  --sd-accent-hover: #6c0f2c;
+  --sd-accent-ink: #ffffff;
+  --sd-spotlight: rgba(136, 19, 55, 0.06);
+  --sd-danger-bg: #fef2f2;
+  --sd-danger-ink: #991b1b;
+  --sd-danger-border: #dc2626;
+  --sd-success-bg: #ecfdf5;
+  --sd-success-ink: #065f46;
+  --sd-success-border: #059669;
+  --sd-font-display: 'Fraunces', Georgia, serif;
+  --sd-font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --sd-heading-tracking: -0.02em;
+  --sd-radius-card: 0.375rem;
+  --sd-radius-panel: 0.25rem;
+  --sd-radius-control: 0.25rem;
+  --sd-card-shadow: 0 1px 2px rgba(17, 24, 39, 0.06);
+  color-scheme: light;
+}
+
+/* 7. Carbon Amber — Industrial Studio (Warm Carbon + Gold Amber) */
+:root[data-theme='carbon-amber'] {
+  --sd-bg: #0c0b0a;
+  --sd-surface: #181614;
+  --sd-surface-hover: #24211d;
+  --sd-line: #2e2a26;
+  --sd-control: #78716c;
+  --sd-ink: #f7f5f0;
+  --sd-muted: #b8b2a6;
+  --sd-subtle: #968f83;
+  --sd-accent: #f59e0b;
+  --sd-accent-hover: #fbbf24;
+  --sd-accent-ink: #0c0b0a;
+  --sd-spotlight: rgba(245, 158, 11, 0.085);
+  --sd-danger-bg: #3b0d14;
+  --sd-danger-ink: #fecdd3;
+  --sd-danger-border: #fb7185;
+  --sd-success-bg: #062c22;
+  --sd-success-ink: #a7f3d0;
+  --sd-success-border: #34d399;
+  --sd-font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --sd-font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --sd-heading-tracking: -0.03em;
+  --sd-radius-card: 0.375rem;
+  --sd-radius-panel: 0.25rem;
+  --sd-radius-control: 0.25rem;
+  --sd-card-shadow: none;
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    font-family: var(--sd-font-body);
+    scroll-behavior: smooth;
+    background-color: var(--sd-bg);
+    color: var(--sd-ink);
+  }
+
+  body {
+    background-color: var(--sd-bg);
+    color: var(--sd-ink);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--sd-font-display);
+    letter-spacing: var(--sd-heading-tracking);
+  }
+
+  code, pre, .font-mono {
+    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  /* R-39: Pointer cursor on all enabled interactive elements, not-allowed on disabled */
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab']:not([aria-disabled='true']),
+  [role='switch']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  /* R-32: High-contrast visible focus indicator */
+  :focus-visible {
+    outline: 2px solid var(--sd-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Dynamic theme geometry: cards, panels, buttons & inputs adapt shape + shadow per theme */
+.rounded-xl {
+  border-radius: var(--sd-radius-card);
+  box-shadow: var(--sd-card-shadow);
+}
+
+.rounded-lg {
+  border-radius: var(--sd-radius-panel);
+}
+
+.rounded-md {
+  border-radius: var(--sd-radius-control);
+}
+
+/* Mouse spotlight layer (subtle, pointer-events-none, theme-aware) */
+.sd-spotlight-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: 0;
+  transition: opacity 280ms ease;
+  background: radial-gradient(
+    520px circle at var(--mx, 50%) var(--my, 35%),
+    var(--sd-spotlight),
+    transparent 68%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-spotlight-layer {
+    display: none;
+  }
+}
+
+/* Skip link for keyboard navigation */
+.sd-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0.75rem;
+  z-index: 100;
+  padding: 0.625rem 1rem;
+  background: var(--sd-accent);
+  color: var(--sd-accent-ink);
+  font-weight: 700;
+  font-size: 0.875rem;
+  border-radius: var(--sd-radius-control);
+}
+
+.sd-skip-link:focus {
+  left: 0.75rem;
+}
+
+/* Purposeful micro-interactions */
+.sd-surface-interactive {
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.sd-surface-interactive:hover {
+  background-color: var(--sd-surface-hover);
+  border-color: var(--sd-control);
+}
+
+.sd-action {
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
+}
+
+.sd-action:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .sd-surface-interactive,
+  .sd-action {
+    transition: none !important;
+    transform: none !important;
+  }
+  .sd-beam-card {
+    animation: none !important;
+    background: var(--sd-control) !important;
+  }
+}
+
+/* Running border beam for Hero Portal Preview Card (follows theme card radius) */
+@property --sd-beam-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes sd-border-beam {
+  from {
+    --sd-beam-angle: 0deg;
+  }
+  to {
+    --sd-beam-angle: 360deg;
+  }
+}
+
+.sd-beam-card {
+  position: relative;
+  border-radius: var(--sd-radius-card);
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--sd-beam-angle),
+    var(--sd-line) 0deg,
+    var(--sd-line) 285deg,
+    var(--sd-accent) 332deg,
+    var(--sd-ink) 348deg,
+    var(--sd-accent) 356deg,
+    var(--sd-line) 360deg
+  );
+  animation: sd-border-beam 5.5s linear infinite;
+}
+
+.sd-beam-card[data-paused='true'] {
+  animation-play-state: paused;
+}
+
+.sd-beam-inner {
+  border-radius: max(0px, calc(var(--sd-radius-card) - 1.5px));
+}
+
+/* Editorial prose styling (theme-aware) */
+.sd-prose {
+  color: var(--sd-muted);
+  line-height: 1.8;
+  font-size: 1rem;
+}
+
+.sd-prose h1,
+.sd-prose h2,
+.sd-prose h3,
+.sd-prose h4 {
+  color: var(--sd-ink);
+  font-family: var(--sd-font-display);
+  font-weight: 700;
+  margin-top: 1.6em;
+  margin-bottom: 0.55em;
+}
+
+.sd-prose h2 {
+  font-size: 1.45rem;
+}
+
+.sd-prose h3 {
+  font-size: 1.175rem;
+}
+
+.sd-prose p {
+  margin-bottom: 1.05em;
+}
+
+.sd-prose ul,
+.sd-prose ol {
+  padding-left: 1.5rem;
+  margin-bottom: 1.05em;
+}
+
+.sd-prose ul {
+  list-style-type: disc;
+}
+
+.sd-prose ol {
+  list-style-type: decimal;
+}
+
+.sd-prose li {
+  margin-bottom: 0.4em;
+}
+
+.sd-prose a {
+  color: var(--sd-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sd-prose blockquote {
+  border-left: 3px solid var(--sd-accent);
+  padding: 0.75rem 1.125rem;
+  margin: 1.25rem 0;
+  background: var(--sd-surface);
+  color: var(--sd-ink);
+}
+
+.sd-prose pre,
+.sd-prose code {
+  font-family: 'IBM Plex Mono', monospace;
+  background: var(--sd-bg);
+  border: 1px solid var(--sd-line);
+  border-radius: var(--sd-radius-control);
+}
+
+.sd-prose code {
+  padding: 0.12rem 0.38rem;
+  font-size: 0.875em;
+  color: var(--sd-accent);
+}
+
+.sd-prose pre {
+  padding: 1rem;
+  overflow-x: auto;
+  margin: 1.1rem 0;
+}
+
+.sd-prose pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.sd-prose img {
+  border-radius: var(--sd-radius-panel);
+  border: 1px solid var(--sd-line);
+  max-width: 100%;
+  margin: 1.1rem 0;
+}
+
+.sd-prose hr {
+  border-color: var(--sd-line);
+  margin: 1.5rem 0;
+}

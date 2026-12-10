@@ -1,0 +1,488 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — SAMA DIGI LMS
+// ===============================================================
+//
+// Collection: users
+// Document ID: {userId} (matches Firebase Auth UID)
+// Fields:
+//   - uid: string (required, immutable, must equal {userId}, 1..128 chars)
+//   - email: string (required, valid email format, 1..254 chars)
+//   - displayName: string (required, 1..100 chars)
+//   - role: string (required, enum: 'admin' | 'member')
+//   - status: string (required, enum: 'active' | 'inactive')
+//   - createdAt: timestamp (required on create, immutable once set)
+//   - updatedAt: timestamp (required on create and update)
+//   - createdBy: string (optional, immutable once set, <= 128 chars)
+//
+// Collection: materials
+// Document ID: {materialId} (auto-generated)
+// Fields:
+//   - title: string (required, 1..200 chars)
+//   - category: string (required, 0..100 chars)
+//   - description: string (required, 0..5000 chars)
+//   - contentHtml: string (required, 0..200000 chars)
+//   - videoType: string (required, enum: 'youtube' | 'upload')
+//   - videoUrl: string (required, empty or valid http(s) URL, <= 2048 chars)
+//   - thumbnailUrl: string (optional, empty/null or valid http(s) URL, <= 2048 chars)
+//   - attachments: list (required, max 50 items)
+//   - published: bool (required)
+//   - order: number (optional, >= 0)
+//   - createdAt: timestamp (required on create, immutable once set)
+//   - updatedAt: timestamp (required on create and update)
+//   - createdBy: string (optional, immutable once set, <= 128 chars)
+//
+// Collection: tools
+// Document ID: {toolId} (auto-generated)
+// Fields:
+//   - name: string (required, 1..200 chars)
+//   - category: string (required, 0..100 chars)
+//   - description: string (required, 0..5000 chars)
+//   - thumbnailUrl: string (required, empty or valid http(s) URL, <= 2048 chars)
+//   - url: string (required, valid http(s) URL, 1..2048 chars)
+//   - createdAt: timestamp (required on create, immutable once set)
+//   - updatedAt: timestamp (required on create and update)
+//   - createdBy: string (optional, immutable once set, <= 128 chars)
+//
+// Collection: templates
+// Document ID: {templateId} (auto-generated)
+// Fields:
+//   - title: string (required, 1..200 chars)
+//   - category: string (required, 0..100 chars)
+//   - description: string (required, 0..2000 chars)
+//   - thumbnailUrl: string (optional, empty/null or valid http(s) URL, <= 2048 chars)
+//   - guideHtml: string (required, 0..100000 chars)
+//   - files: list (required, max 30 source code file maps)
+//   - downloadUrl: string (optional, empty/null or valid http(s) URL, <= 2048 chars)
+//   - downloadLabel: string (optional, <= 120 chars)
+//   - createdAt: timestamp (required on create, immutable once set)
+//   - updatedAt: timestamp (required on create and update)
+//   - createdBy: string (optional, must match caller UID on create, immutable once set, <= 128 chars)
+//
+// Collection: settings
+// Document ID: appearance (singleton global branding/theme configuration)
+// Fields:
+//   - themeId: string (required, enum: 'sama-digi-navy' | 'daylight-paper' | 'monochrome-studio' | 'warm-sand' | 'forest-slate' | 'royal-ink' | 'carbon-amber')
+//   - logoUrl: string (required, empty or valid http(s) URL, <= 2048 chars)
+//   - brandName: string (required, 1..60 chars)
+//   - spotlightEnabled: bool (required)
+//   - updatedAt: timestamp (optional)
+//   - updatedBy: string (optional, 1..128 chars, must equal caller UID when set/modified)
+//
+// Collection: settings
+// Document ID: categories (singleton material categories configuration)
+// Fields:
+//   - materialCategories: list (required, max 50 items)
+//   - updatedAt: timestamp (optional)
+//   - updatedBy: string (optional, 1..128 chars, must equal caller UID)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function callerUserPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function isActiveUser() {
+      return isAuthenticated()
+        && exists(callerUserPath())
+        && get(callerUserPath()).data.status == 'active';
+    }
+
+    function isActiveAdmin() {
+      return isActiveUser()
+        && get(callerUserPath()).data.role == 'admin';
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() > 0
+        && email.size() <= 254
+        && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUrl(url) {
+      return url is string
+        && url.size() > 0
+        && url.size() <= 2048
+        && (url.matches("^https://.+") || url.matches("^http://.+"));
+    }
+
+    function isValidOptionalUrl(url) {
+      return url is string
+        && (url.size() == 0 || isValidUrl(url));
+    }
+
+    function isValidOptionalTimestamp(data, field) {
+      return !(field in data) || data[field] == null || data[field] is timestamp;
+    }
+
+    function isValidOptionalUid(data, field) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is string && data[field].size() <= 128);
+    }
+
+    function isImmutableIfPresent(field) {
+      return !(field in resource.data)
+        || (field in request.resource.data && request.resource.data[field] == resource.data[field]);
+    }
+
+    // ===============================================================
+    // Domain Validators (Called on BOTH create and update)
+    // ===============================================================
+
+    function isValidUser(data, userId) {
+      return hasOnlyAllowedFields([
+          'uid',
+          'email',
+          'displayName',
+          'role',
+          'status',
+          'createdAt',
+          'updatedAt',
+          'createdBy'
+        ])
+        && hasRequiredFields(['uid', 'email', 'displayName', 'role', 'status'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid.size() > 0
+        && data.uid.size() <= 128
+        && isValidEmail(data.email)
+        && data.displayName is string
+        && data.displayName.size() > 0
+        && data.displayName.size() <= 100
+        && data.role in ['admin', 'member']
+        && data.status in ['active', 'inactive']
+        && isValidOptionalTimestamp(data, 'createdAt')
+        && isValidOptionalTimestamp(data, 'updatedAt')
+        && isValidOptionalUid(data, 'createdBy');
+    }
+
+    function isValidMaterial(data) {
+      return hasOnlyAllowedFields([
+          'title',
+          'category',
+          'description',
+          'contentHtml',
+          'videoType',
+          'videoUrl',
+          'thumbnailUrl',
+          'attachments',
+          'published',
+          'order',
+          'createdAt',
+          'updatedAt',
+          'createdBy'
+        ])
+        && hasRequiredFields([
+          'title',
+          'category',
+          'description',
+          'contentHtml',
+          'videoType',
+          'videoUrl',
+          'attachments',
+          'published'
+        ])
+        && data.title is string
+        && data.title.size() > 0
+        && data.title.size() <= 200
+        && data.category is string
+        && data.category.size() <= 100
+        && data.description is string
+        && data.description.size() <= 5000
+        && data.contentHtml is string
+        && data.contentHtml.size() <= 200000
+        && data.videoType in ['youtube', 'upload']
+        && isValidOptionalUrl(data.videoUrl)
+        && (!('thumbnailUrl' in data) || data.thumbnailUrl == null || isValidOptionalUrl(data.thumbnailUrl))
+        && data.attachments is list
+        && data.attachments.size() <= 50
+        && data.published is bool
+        && (!('order' in data) || data.order == null || ((data.order is int || data.order is float) && data.order >= 0))
+        && isValidOptionalTimestamp(data, 'createdAt')
+        && isValidOptionalTimestamp(data, 'updatedAt')
+        && isValidOptionalUid(data, 'createdBy');
+    }
+
+    function isValidTool(data) {
+      return hasOnlyAllowedFields([
+          'name',
+          'category',
+          'description',
+          'thumbnailUrl',
+          'url',
+          'createdAt',
+          'updatedAt',
+          'createdBy'
+        ])
+        && hasRequiredFields([
+          'name',
+          'category',
+          'description',
+          'thumbnailUrl',
+          'url'
+        ])
+        && data.name is string
+        && data.name.size() > 0
+        && data.name.size() <= 200
+        && data.category is string
+        && data.category.size() <= 100
+        && data.description is string
+        && data.description.size() <= 5000
+        && isValidOptionalUrl(data.thumbnailUrl)
+        && isValidUrl(data.url)
+        && isValidOptionalTimestamp(data, 'createdAt')
+        && isValidOptionalTimestamp(data, 'updatedAt')
+        && isValidOptionalUid(data, 'createdBy');
+    }
+
+    function isValidTemplate(data) {
+      return hasOnlyAllowedFields([
+          'title',
+          'category',
+          'description',
+          'thumbnailUrl',
+          'guideHtml',
+          'files',
+          'downloadUrl',
+          'downloadLabel',
+          'createdAt',
+          'updatedAt',
+          'createdBy'
+        ])
+        && hasRequiredFields([
+          'title',
+          'category',
+          'description',
+          'guideHtml',
+          'files'
+        ])
+        && data.title is string
+        && data.title.size() > 0
+        && data.title.size() <= 200
+        && data.category is string
+        && data.category.size() <= 100
+        && data.description is string
+        && data.description.size() <= 2000
+        && (!('thumbnailUrl' in data) || data.thumbnailUrl == null || isValidOptionalUrl(data.thumbnailUrl))
+        && data.guideHtml is string
+        && data.guideHtml.size() <= 100000
+        && data.files is list
+        && data.files.size() <= 30
+        && (!('downloadUrl' in data) || data.downloadUrl == null || isValidOptionalUrl(data.downloadUrl))
+        && (!('downloadLabel' in data) || data.downloadLabel == null || (data.downloadLabel is string && data.downloadLabel.size() <= 120))
+        && isValidOptionalTimestamp(data, 'createdAt')
+        && isValidOptionalTimestamp(data, 'updatedAt')
+        && isValidOptionalUid(data, 'createdBy');
+    }
+
+    function isValidAppearance(data) {
+      return hasOnlyAllowedFields([
+          'themeId',
+          'logoUrl',
+          'brandName',
+          'spotlightEnabled',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && hasRequiredFields([
+          'themeId',
+          'logoUrl',
+          'brandName',
+          'spotlightEnabled'
+        ])
+        && data.themeId is string
+        && data.themeId in [
+          'sama-digi-navy',
+          'daylight-paper',
+          'monochrome-studio',
+          'warm-sand',
+          'forest-slate',
+          'royal-ink',
+          'carbon-amber'
+        ]
+        && isValidOptionalUrl(data.logoUrl)
+        && data.brandName is string
+        && data.brandName.size() >= 1
+        && data.brandName.size() <= 60
+        && data.spotlightEnabled is bool
+        && (!('updatedAt' in data) || data.updatedAt is timestamp)
+        && (!('updatedBy' in data)
+            || (data.updatedBy is string
+                && data.updatedBy.size() > 0
+                && data.updatedBy.size() <= 128
+                && (data.updatedBy == request.auth.uid
+                    || (resource != null
+                        && 'updatedBy' in resource.data
+                        && data.updatedBy == resource.data.updatedBy))));
+    }
+
+    function isValidCategories(data) {
+      return hasOnlyAllowedFields([
+          'materialCategories',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && hasRequiredFields(['materialCategories'])
+        && data.materialCategories is list
+        && data.materialCategories.size() <= 50
+        && (!('updatedAt' in data) || data.updatedAt is timestamp)
+        && (!('updatedBy' in data)
+            || (data.updatedBy is string
+                && data.updatedBy.size() > 0
+                && data.updatedBy.size() <= 128
+                && data.updatedBy == request.auth.uid));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      // Signed-in users can read their own profile (for post-login role/status check);
+      // active admins can read any user profile.
+      allow get: if isOwner(userId) || isActiveAdmin();
+
+      // Only active admins can list user profiles (prevents PII exposure).
+      allow list: if isActiveAdmin();
+
+      // Only active admins can create user profiles.
+      allow create: if isActiveAdmin()
+        && isValidUser(request.resource.data, userId)
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+
+      // Only active admins can update user profiles.
+      // Immutable fields (uid, createdAt, createdBy) cannot be altered.
+      // An admin cannot demote or deactivate their own account.
+      allow update: if isActiveAdmin()
+        && isValidUser(request.resource.data, userId)
+        && request.resource.data.uid == resource.data.uid
+        && isImmutableIfPresent('createdAt')
+        && isImmutableIfPresent('createdBy')
+        && (request.auth.uid != userId
+            || (request.resource.data.role == 'admin'
+                && request.resource.data.status == 'active'));
+
+      // Only active admins can delete user profiles, and never their own.
+      allow delete: if isActiveAdmin() && request.auth.uid != userId;
+    }
+
+    match /materials/{materialId} {
+      // Active admins can read all materials; active members can read only published materials.
+      allow read: if isActiveAdmin()
+        || (isActiveUser() && resource.data.published == true);
+
+      // Only active admins can create, update, or delete materials.
+      allow create: if isActiveAdmin()
+        && isValidMaterial(request.resource.data)
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+
+      allow update: if isActiveAdmin()
+        && isValidMaterial(request.resource.data)
+        && request.resource.data.updatedAt is timestamp
+        && isImmutableIfPresent('createdAt')
+        && isImmutableIfPresent('createdBy');
+
+      allow delete: if isActiveAdmin();
+    }
+
+    match /tools/{toolId} {
+      // Any active user (admin or member) can read tools.
+      allow read: if isActiveUser();
+
+      // Only active admins can create, update, or delete tools.
+      allow create: if isActiveAdmin()
+        && isValidTool(request.resource.data)
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+
+      allow update: if isActiveAdmin()
+        && isValidTool(request.resource.data)
+        && request.resource.data.updatedAt is timestamp
+        && isImmutableIfPresent('createdAt')
+        && isImmutableIfPresent('createdBy');
+
+      allow delete: if isActiveAdmin();
+    }
+
+    match /templates/{templateId} {
+      // Any active user (admin or member) can read templates.
+      allow read: if isActiveUser();
+
+      // Only active admins can create, update, or delete templates.
+      allow create: if isActiveAdmin()
+        && isValidTemplate(request.resource.data)
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp
+        && (!('createdBy' in request.resource.data)
+            || request.resource.data.createdBy == null
+            || request.resource.data.createdBy == request.auth.uid);
+
+      allow update: if isActiveAdmin()
+        && isValidTemplate(request.resource.data)
+        && request.resource.data.updatedAt is timestamp
+        && isImmutableIfPresent('createdAt')
+        && isImmutableIfPresent('createdBy');
+
+      allow delete: if isActiveAdmin();
+    }
+
+    match /settings/appearance {
+      // Public read is intentional and required so pre-login landing, login,
+      // member dashboard, and admin dashboard render the global theme, logo,
+      // and mouse spotlight setting in real time. Contains no PII.
+      allow read: if true;
+
+      // Only active admins can create or update global appearance settings.
+      allow create, update: if isActiveAdmin()
+        && isValidAppearance(request.resource.data);
+
+      // Singleton settings document cannot be deleted.
+      allow delete: if false;
+    }
+
+    match /settings/categories {
+      // Any active user (admin or member) can read material categories.
+      allow read: if isActiveUser();
+
+      // Only active admins can create or update material categories.
+      allow create, update: if isActiveAdmin()
+        && isValidCategories(request.resource.data);
+
+      // Singleton settings document cannot be deleted.
+      allow delete: if false;
+    }
+
+    // Default deny all other paths.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
