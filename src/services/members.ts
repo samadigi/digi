@@ -17,6 +17,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db, getSecondaryAuth, isFirebaseConfigured } from '../lib/firebase';
 import { demoStore } from '../lib/demoStore';
+import { toAuthEmail } from '../lib/identity';
 import type { UserProfile, UserRole, UserStatus } from '../types';
 
 const USERS_COL = 'users';
@@ -54,10 +55,12 @@ export async function createMemberAccount(
   payload: CreateMemberPayload,
   adminUid: string
 ): Promise<string> {
+  const authEmail = toAuthEmail(payload.email);
+
   if (!isFirebaseConfigured || !db) {
     return demoStore.createUser({
       displayName: payload.displayName.trim(),
-      email: payload.email.trim().toLowerCase(),
+      email: authEmail,
       password: payload.password,
       role: payload.role,
       status: payload.status,
@@ -68,7 +71,7 @@ export async function createMemberAccount(
   const secondaryAuth = getSecondaryAuth();
   const cred = await createUserWithEmailAndPassword(
     secondaryAuth,
-    payload.email.trim(),
+    authEmail,
     payload.password
   );
   const newUid = cred.user.uid;
@@ -77,7 +80,7 @@ export async function createMemberAccount(
 
   await setDoc(doc(db, USERS_COL, newUid), {
     uid: newUid,
-    email: payload.email.trim().toLowerCase(),
+    email: authEmail,
     displayName: payload.displayName.trim(),
     role: payload.role,
     status: payload.status,

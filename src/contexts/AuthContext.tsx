@@ -9,6 +9,7 @@ import {
 import { doc, onSnapshot } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from '../lib/firebase';
 import { demoStore } from '../lib/demoStore';
+import { toAuthEmail } from '../lib/identity';
 import type { UserProfile } from '../types';
 
 interface AuthContextValue {
@@ -113,14 +114,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = async (identifier: string, password: string) => {
     setAuthError(null);
+    const authEmail = toAuthEmail(identifier);
     if (!isFirebaseConfigured || !auth) {
-      const demoProfile = demoStore.login(email, password);
+      const demoProfile = demoStore.login(authEmail, password);
       setProfile(demoProfile);
       return;
     }
-    await signInWithEmailAndPassword(auth, email.trim(), password);
+    await signInWithEmailAndPassword(auth, authEmail, password);
   };
 
   const logout = async () => {

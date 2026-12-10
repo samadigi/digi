@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { DashboardLayout } from '../../components/DashboardLayout';
 import { useAuth } from '../../contexts/AuthContext';
+import { formatIdentity, isUsernameAccount } from '../../lib/identity';
 import {
   createMemberAccount,
   deleteMemberProfile,
@@ -101,7 +102,7 @@ export function AdminMembers() {
         },
         currentAdmin.uid
       );
-      setNotice(`Akun ${newEmail} berhasil dibuat.`);
+      setNotice(`Akun ${newEmail.trim()} berhasil dibuat.`);
       setNewName('');
       setNewEmail('');
       setNewPassword('');
@@ -111,7 +112,7 @@ export function AdminMembers() {
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code;
       if (code === 'auth/email-already-in-use') {
-        setError('Email sudah terdaftar di Firebase Authentication.');
+        setError('Username atau email tersebut sudah terdaftar di Firebase Authentication.');
       } else if (code === 'auth/weak-password') {
         setError('Password minimal 6 karakter.');
       } else {
@@ -303,17 +304,20 @@ export function AdminMembers() {
                 htmlFor="new-member-email"
                 className="mb-1.5 block text-xs font-semibold text-sd-ink"
               >
-                Email *
+                Username atau Email *
               </label>
               <input
                 id="new-member-email"
-                type="email"
+                type="text"
                 required
                 value={newEmail}
                 onChange={(e) => setNewEmail(e.target.value)}
-                placeholder="email@example.com"
+                placeholder="Contoh: budi01 atau email@example.com"
                 className="w-full rounded-md border border-sd-control bg-sd-bg px-3.5 py-2 text-sm text-sd-ink placeholder-sd-subtle"
               />
+              <p className="mt-1 text-[11px] text-sd-subtle">
+                Member cukup pakai username (tanpa @email), misal <code>member01</code>.
+              </p>
             </div>
 
             <div>
@@ -418,8 +422,10 @@ export function AdminMembers() {
             </div>
 
             <div>
-              <p className="text-xs text-sd-subtle">Email Akun</p>
-              <p className="mt-0.5 text-sm font-semibold text-sd-ink">{editingMember.email}</p>
+              <p className="text-xs text-sd-subtle">Username / Email Akun</p>
+              <p className="mt-0.5 text-sm font-semibold text-sd-ink">
+                {formatIdentity(editingMember.email)}
+              </p>
             </div>
 
             <div>
@@ -536,7 +542,7 @@ export function AdminMembers() {
                             </span>
                           )}
                         </p>
-                        <p className="text-xs text-sd-muted">{m.email}</p>
+                        <p className="text-xs text-sd-muted">{formatIdentity(m.email)}</p>
                       </td>
                       <td className="px-4 py-3.5">
                         <span
@@ -573,10 +579,15 @@ export function AdminMembers() {
                           </button>
                           <button
                             type="button"
+                            disabled={isUsernameAccount(m.email)}
                             onClick={() => handleResetPassword(m)}
-                            aria-label={`Kirim reset password ke ${m.email}`}
-                            title="Kirim Reset Password"
-                            className="flex h-8 w-8 items-center justify-center rounded-md border border-sd-control bg-sd-bg text-sd-ink hover:border-sd-accent hover:text-sd-accent"
+                            aria-label={`Kirim reset password ke ${formatIdentity(m.email)}`}
+                            title={
+                              isUsernameAccount(m.email)
+                                ? 'Reset password lewat email hanya untuk akun yang memakai alamat email asli'
+                                : 'Kirim Reset Password'
+                            }
+                            className="flex h-8 w-8 items-center justify-center rounded-md border border-sd-control bg-sd-bg text-sd-ink hover:border-sd-accent hover:text-sd-accent disabled:opacity-35"
                           >
                             <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>

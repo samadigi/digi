@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { formatIdentity } from '../lib/identity';
 import { BrandLogo } from './BrandLogo';
 import { FirebaseConfigBanner } from './FirebaseConfigBanner';
 
@@ -229,7 +230,9 @@ export function DashboardLayout({
                     {profile?.role || mode}
                   </span>
                 </div>
-                <p className="mt-0.5 truncate text-xs text-sd-subtle">{profile?.email}</p>
+                <p className="mt-0.5 truncate text-xs text-sd-subtle">
+                  {formatIdentity(profile?.email)}
+                </p>
               </div>
             )}
             <button

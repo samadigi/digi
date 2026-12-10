@@ -13,9 +13,9 @@ function mapAuthError(code?: string): string {
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
     case 'auth/user-not-found':
-      return 'Email atau password salah. Periksa kembali data masuk Anda.';
+      return 'Username/email atau password salah. Periksa kembali data masuk Anda.';
     case 'auth/invalid-email':
-      return 'Format email tidak valid.';
+      return 'Format username atau email tidak valid.';
     case 'auth/user-disabled':
       return 'Akun ini telah dinonaktifkan oleh Admin.';
     case 'auth/too-many-requests':
@@ -124,12 +124,12 @@ export function LoginPage() {
           <div className="w-full max-w-md">
             <div className="mb-7">
               <h2 className="font-display text-2xl font-bold text-sd-ink">
-                {resetMode ? 'Reset Password Akun' : 'Masuk dengan Email'}
+                {resetMode ? 'Reset Password Akun' : 'Masuk ke Portal'}
               </h2>
               <p className="mt-1.5 text-sm text-sd-muted">
                 {resetMode
                   ? 'Masukkan email terdaftar untuk menerima tautan pengaturan ulang password.'
-                  : `Masukkan kredensial akun ${brandName} Anda.`}
+                  : `Gunakan username atau email akun ${brandName} Anda.`}
               </p>
             </div>
 
@@ -163,16 +163,16 @@ export function LoginPage() {
                     htmlFor="login-email"
                     className="mb-1.5 block text-xs font-semibold text-sd-ink"
                   >
-                    Email Akun
+                    Username atau Email
                   </label>
                   <input
                     id="login-email"
-                    type="email"
+                    type="text"
                     required
-                    autoComplete="email"
+                    autoComplete="username"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="email@example.com"
+                    placeholder="username atau email@example.com"
                     className="w-full rounded-md border border-sd-control bg-sd-surface px-3.5 py-2.5 text-sm text-sd-ink placeholder-sd-subtle"
                   />
                 </div>
